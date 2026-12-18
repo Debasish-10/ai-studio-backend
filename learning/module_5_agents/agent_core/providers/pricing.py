@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from providers.models import TokenUsage
+from .models import TokenUsage
 
 
 @dataclass(frozen=True)

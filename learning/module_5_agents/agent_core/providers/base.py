@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from providers.models import LLMResponse
+from .models import LLMResponse
 
 
 class LLMProvider(ABC):

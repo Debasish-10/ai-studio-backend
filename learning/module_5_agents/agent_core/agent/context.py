@@ -2,8 +2,8 @@ from uuid import uuid4
 from time import perf_counter
 
 from pydantic import BaseModel, Field
-from providers.models import TokenUsage
-from providers.pricing import ModelPricing
+from ..providers.models import TokenUsage
+from ..providers.pricing import ModelPricing
 
 
 class ExecutionContext(BaseModel):

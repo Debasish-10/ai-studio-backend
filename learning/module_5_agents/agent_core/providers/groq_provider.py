@@ -1,7 +1,7 @@
 from groq import Groq
 
-from providers.base import LLMProvider
-from providers.models import (
+from .base import LLMProvider
+from .models import (
     LLMResponse,
     ToolCall,
     TokenUsage

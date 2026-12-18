@@ -1,12 +1,12 @@
-from tools.registry import ToolRegistry, ToolDefinition
+from .registry import ToolRegistry, ToolDefinition
 
-from tools.functions import (
+from .functions import (
     get_weather,
     calculator,
     convert_currency
 )
 
-from tools.schemas import (
+from .schemas import (
     WeatherArgs,
     CalculatorArgs,
     CurrencyArgs

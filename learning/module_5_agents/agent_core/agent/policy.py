@@ -1,5 +1,5 @@
-from config import AgentConfig
-from agent.context import ExecutionContext
+from ..config import AgentConfig
+from .context import ExecutionContext
 
 
 class ExecutionPolicy:

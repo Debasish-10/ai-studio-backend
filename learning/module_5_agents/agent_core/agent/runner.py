@@ -1,14 +1,14 @@
 import logging
 
-from config import AgentConfig
-from agent.models import AgentResult
-from providers.base import LLMProvider
-from tools.registry import ToolRegistry
-from tools.executor import ToolExecutor
-from agent.context import ExecutionContext
-from tools.policy import ToolPermissionPolicy
-from agent.policy import ExecutionPolicy
-from providers.pricing import ModelPricing
+from ..config import AgentConfig
+from .models import AgentResult
+from ..providers.base import LLMProvider
+from ..tools.registry import ToolRegistry
+from ..tools.executor import ToolExecutor
+from .context import ExecutionContext
+from ..tools.policy import ToolPermissionPolicy
+from .policy import ExecutionPolicy
+from ..providers.pricing import ModelPricing
 
 
 logger = logging.getLogger(__name__)
@@ -64,6 +64,8 @@ class AgentRunner:
             total_tokens=context.total_tokens,
 
             usage_complete=context.usage_complete,
+            estimated_cost_usd=context.estimated_cost_usd,
+            cost_complete=context.cost_complete,
 
             duration_ms=context.get_duration_ms()
         )

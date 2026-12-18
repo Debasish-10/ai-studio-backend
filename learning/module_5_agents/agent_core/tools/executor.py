@@ -3,9 +3,9 @@ import logging
 
 from pydantic import ValidationError
 
-from tools.registry import ToolRegistry
-from tools.models import ToolResult
-from tools.policy import ToolPermissionPolicy
+from .registry import ToolRegistry
+from .models import ToolResult
+from .policy import ToolPermissionPolicy
 
 
 logger = logging.getLogger(__name__)
