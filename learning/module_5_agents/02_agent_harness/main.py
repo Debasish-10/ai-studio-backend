@@ -9,6 +9,7 @@ from agent_core.providers.groq_provider import GroqProvider
 from agent_core.providers.pricing import ModelPricing
 from agent_core.tools.bootstrap import initialize_tools
 from agent_core.tools.executor import ToolExecutor
+from agent_core.providers.factory import create_provider
 
 
 def main() -> None:
@@ -18,10 +19,7 @@ def main() -> None:
 
     executor = ToolExecutor(registry)
 
-    provider = GroqProvider(
-        client=Groq(),
-        model=os.environ["GROQ_MODEL"]
-    )
+    provider = create_provider()
 
     pricing = ModelPricing(
         input_per_million=0.50,
@@ -60,9 +58,7 @@ def main() -> None:
 
     result = runner.run(
         user_query=(
-            "Convert 100 USD to INR using the currency tool. "
-            "Then use the calculator to calculate 18% "
-            "of the converted amount."
+         "Divide 100 by zero."
         ),
         user_id="user_101",
         thread_id="thread_001"

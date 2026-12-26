@@ -57,11 +57,26 @@ class TravelResponsePipeline:
         self,
         provider,
         config: ResponsePipelineConfig,
+        *,
+        evaluator_provider=None,
+        optimizer_provider=None,
     ):
 
         self.provider = provider
 
         self.config = config
+
+        self.evaluator_provider = (
+            evaluator_provider
+            if evaluator_provider is not None
+            else provider
+        )
+
+        self.optimizer_provider = (
+            optimizer_provider
+            if optimizer_provider is not None
+            else provider
+        )
 
         self.generator = TravelDraftGenerator(
             provider=provider,
@@ -97,15 +112,15 @@ class TravelResponsePipeline:
         evaluator = HybridTravelEvaluator(
             deterministic_evaluator=self.deterministic,
 
-            llm_evaluator=LLMTravelEvaluator(
-                provider=self.provider,
+           llm_evaluator=LLMTravelEvaluator(
+            provider=self.evaluator_provider,
             ),
 
             policy=self.config.evaluation_policy,
         )
 
         optimizer = TravelResponseOptimizer(
-            provider=self.provider,
+            provider=self.optimizer_provider,
             config=optimization_config,
         )
 

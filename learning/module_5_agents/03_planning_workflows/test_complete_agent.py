@@ -3,11 +3,7 @@ import os
 
 from dotenv import load_dotenv
 
-from groq import Groq
-
-from agent_core.providers.groq_provider import (
-    GroqProvider,
-)
+from agent_core.providers.factory import create_provider
 
 from .agents.react_agent import (
     create_travel_agent_config,
@@ -35,10 +31,7 @@ load_dotenv()
 
 async def main():
 
-    provider = GroqProvider(
-        client=Groq(),
-        model=os.environ["GROQ_MODEL"],
-    )
+    provider = create_provider()
 
     registry = initialize_travel_tools()
 

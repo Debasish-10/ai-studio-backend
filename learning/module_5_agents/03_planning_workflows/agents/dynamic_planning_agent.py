@@ -39,11 +39,6 @@ from ..planning.exceptions import (
 
 from ..planning.budgeted_provider import BudgetExceededError
 
-from ..planning.response_generator import (
-    TravelResponseGenerator,
-    ResponseGenerationError,
-)
-
 from ..responses.pipeline import TravelResponsePipeline
 
 from ..evaluation.models import (
@@ -51,12 +46,17 @@ from ..evaluation.models import (
     ResponsePipelineResult,
 )
 
+from agent_core.providers.agent_providers import (
+    AgentProviders,
+)
+
+from agent_core.providers.base import LLMProvider
 
 class DynamicPlanningAgent:
 
     def __init__(
         self,
-        provider,
+        provider: LLMProvider | AgentProviders,
         registry: ToolRegistry,
         config: AgentConfig,
         replan_config: ReplanConfig,
@@ -65,7 +65,11 @@ class DynamicPlanningAgent:
         max_generation_retries: int = 1,
         response_config: ResponsePipelineConfig | None = None,
     ):
-        self.provider = provider
+        self.providers = (
+        provider
+        if isinstance(provider, AgentProviders)
+        else AgentProviders.single(provider)
+        )
 
         self.registry = registry
 
@@ -139,34 +143,71 @@ class DynamicPlanningAgent:
             })
         )
 
-    
+        def create_budgeted_provider(
+        provider: LLMProvider,
+    ):
+
+            return BudgetedProvider(
+                provider=provider,
+                context=context,
+                policy=self.execution_policy,
+                pricing=self.pricing,
+            )
         
-        budgeted_provider = BudgetedProvider(
-            provider=self.provider,
-            context=context,
-            policy=self.execution_policy,
-            pricing=self.pricing,
-        )
+        # budgeted_provider = BudgetedProvider(
+        #     provider=self.provider,
+        #     context=context,
+        #     policy=self.execution_policy,
+        #     pricing=self.pricing,
+        # )
+        budgeted_providers = AgentProviders(
+    planner=create_budgeted_provider(
+        self.providers.planner
+    ),
 
-        response_pipeline = TravelResponsePipeline(
-            provider=budgeted_provider,
-            config=self.response_config,
-        )
+    replanner=create_budgeted_provider(
+        self.providers.replanner
+    ),
 
-        response_result: ResponsePipelineResult | None = None
+    generator=create_budgeted_provider(
+        self.providers.generator
+    ),
+
+    evaluator=create_budgeted_provider(
+        self.providers.evaluator
+    ),
+
+    optimizer=create_budgeted_provider(
+        self.providers.optimizer
+    ),
+)
+
+
 
         planner = TravelPlanner(
-            provider=budgeted_provider,
+            provider=budgeted_providers.planner,
             registry=self.registry,
             allowed_tools=self.config.allowed_tools,
         )
 
         replanner = TravelReplanner(
-            provider=budgeted_provider,
+            provider=budgeted_providers.replanner,
             registry=self.registry,
             allowed_tools=self.config.allowed_tools,
         )
 
+        response_pipeline = TravelResponsePipeline(
+            provider=budgeted_providers.generator,
+
+            evaluator_provider=budgeted_providers.evaluator,
+
+            optimizer_provider=budgeted_providers.optimizer,
+
+            config=self.response_config,
+        )
+
+        response_result: ResponsePipelineResult | None = None
+        
         tool_executor = ToolExecutor(self.registry)
 
         cached_executor = CachedToolExecutor(

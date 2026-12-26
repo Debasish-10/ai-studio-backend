@@ -24,14 +24,22 @@ class LLMResponse(BaseModel):
 
     finish_reason: str | None = None
 
+    assistant_message: dict | None = None
+
     def to_assistant_message(self) -> dict:
 
+        # Preserve provider-specific metadata
+        if self.assistant_message is not None:
+            return self.assistant_message
+
+        # Fallback to normalized message reconstruction
         message = {
             "role": "assistant",
             "content": self.content
         }
 
         if self.tool_calls:
+
             message["tool_calls"] = [
                 {
                     "id": call.id,

@@ -74,5 +74,5 @@ def create_travel_agent_config() -> AgentConfig:
         max_tool_rounds=10,
         max_tool_calls=15,
         max_completion_tokens=2048,
-        max_total_tokens=30000
+        max_total_tokens=5000
     )
