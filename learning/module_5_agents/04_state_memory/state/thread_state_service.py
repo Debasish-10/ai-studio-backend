@@ -17,6 +17,10 @@ from .requirements import (
     TravelRequirementChecker
 )
 
+from ..memory.extraction_context_builder import (
+    ExtractionContextBuilder
+)
+
 
 class ThreadStateService:
 
@@ -25,7 +29,8 @@ class ThreadStateService:
         repository: TravelStateRepository,
         extractor: TravelStateExtractor,
         manager: TravelStateManager,
-        checker: TravelRequirementChecker
+        checker: TravelRequirementChecker,
+        context_builder: ExtractionContextBuilder | None = None
     ):
 
         self.repository = repository
@@ -36,6 +41,8 @@ class ThreadStateService:
 
         self.checker = checker
 
+        self.context_builder = context_builder
+
     def process_message(
         self,
         user_id: str,
@@ -43,21 +50,49 @@ class ThreadStateService:
         user_query: str
     ) -> ThreadStateResult:
 
-        # 1. Retrieve existing state
+        # 1. Retrieve the current structured state
 
         record = self.repository.get_or_create(
             user_id=user_id,
             thread_id=thread_id
         )
 
-        # 2. Extract requested changes
+        # 2. Retrieve and prepare conversation context
+
+        history = []
+
+        if self.context_builder is not None:
+
+            context = self.context_builder.build(
+                user_id=user_id,
+                thread_id=thread_id,
+                current_state=record.state,
+                user_query=user_query
+            )
+
+            history = context.conversation_history
+
+            user_query = context.user_query
+
+            print(
+                "Selected history turns:",
+                context.history_turns
+            )
+
+            print(
+                "Selected history messages:",
+                len(history)
+            )
+
+        # 3. Perform context-aware extraction
 
         extraction = self.extractor.extract(
             current_state=record.state,
-            user_query=user_query
+            user_query=user_query,
+            conversation_history=history
         )
 
-        # 3. Handle clarification or unrelated messages
+        # 4. Handle clarification or unrelated messages
 
         if extraction.action != "update":
 
@@ -73,28 +108,28 @@ class ThreadStateService:
                 clarification=extraction.clarification
             )
 
-        # 4. Resolve absolute and relative updates
+        # 5. Resolve absolute and relative updates
 
         update = self.extractor.resolve_update(
             current_state=record.state,
             extraction=extraction
         )
 
-        # 5. Apply and validate changes
+        # 6. Apply and validate changes
 
         updated_state = self.manager.apply_update(
             current_state=record.state,
             update=update
         )
 
-        # 6. Identify actual changes
+        # 7. Identify actual changes
 
         changes = self.manager.get_changes(
             record.state,
             updated_state
         )
 
-        # 7. Save using optimistic concurrency control
+        # 8. Save using optimistic concurrency control
 
         saved_record = self.repository.save(
             user_id=user_id,
@@ -103,7 +138,7 @@ class ThreadStateService:
             expected_version=record.version
         )
 
-        # 8. Return structured result
+        # 9. Return structured result
 
         return ThreadStateResult(
             action="update",

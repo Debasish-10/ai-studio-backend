@@ -7,7 +7,7 @@ from pydantic import (
 
 from typing import Literal, Self
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 class TravelState(BaseModel):
 
@@ -257,3 +257,89 @@ class ThreadStateResult(BaseModel):
     ready_for_planning: bool
 
     clarification: str | None = None
+
+class PendingClarification(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True
+    )
+
+    user_id: str
+
+    thread_id: str
+
+    field: Literal[
+        "budget",
+        "duration_days",
+        "travellers"
+    ]
+
+    operation: Literal[
+        "set",
+        "increase",
+        "decrease"
+    ]
+
+    expected_type: Literal["integer"] = "integer"
+
+    question: str = Field(min_length=1)
+
+    state_version: int = Field(ge=0)
+
+    attempts: int = Field(
+        default=0,
+        ge=0
+    )
+
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(
+            timezone.utc
+        )
+    )
+
+    expires_at: datetime = Field(
+        default_factory=lambda: (
+            datetime.now(timezone.utc)
+            + timedelta(minutes=10)
+        )
+    )
+
+    def is_expired(self) -> bool:
+
+        return (
+            datetime.now(timezone.utc)
+            >= self.expires_at
+        )
+
+class ClarificationResult(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid"
+    )
+
+    action: Literal[
+        "update",
+        "clarify",
+        "no_change",
+        "cancelled",
+        "expired",
+        "stale"
+    ]
+
+    record: ThreadTravelState
+
+    question: str | None = None
+
+    pending: PendingClarification | None = None
+
+    resolution: Literal[
+        "deterministic",
+        "llm"
+    ]
+
+    changes: dict = Field(
+        default_factory=dict
+    )
+
+    ready_for_planning: bool = False
